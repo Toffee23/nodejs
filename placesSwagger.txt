@@ -1,0 +1,520 @@
+```yaml
+openapi: 3.0.3
+info:
+  title: Places API
+  description: API for managing places, including creation, retrieval, updating, deletion, liking, unliking, and location-based queries.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+paths:
+  /places:
+    get:
+      summary: Get all places
+      description: Retrieves a list of all places.
+      operationId: getAllPlaces
+      responses:
+        '200':
+          description: A list of places
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Place'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      summary: Create a new place
+      description: Creates a new place with an image upload. Requires authentication and admin/publisher role.
+      operationId: createPlace
+      security:
+        - bearerAuth: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                image:
+                  type: string
+                  format: binary
+                  description: Image file (jpeg, jpg, png, gif)
+                name:
+                  type: string
+                  example: Sunset Bistro
+                description:
+                  type: string
+                  example: A cozy restaurant offering Mediterranean dishes.
+                address:
+                  type: string
+                  example: 123 Oceanview Blvd, Lagos, Nigeria
+                category:
+                  type: string
+                  enum: [Restaurant, Cafe, Park, Other]
+                  example: Restaurant
+              required:
+                - image
+                - name
+                - description
+                - address
+                - category
+      responses:
+        '201':
+          description: Place created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Place'
+        '400':
+          description: Invalid input or image file
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (missing or invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden (user lacks admin/publisher role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /places/{id}:
+    get:
+      summary: Get a place by ID
+      description: Retrieves a specific place by its ID.
+      operationId: getPlaceById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the place
+      responses:
+        '200':
+          description: Place found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Place'
+        '404':
+          description: Place not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Update a place
+      description: Updates a specific place by its ID. Requires authentication and admin/publisher role.
+      operationId: updatePlace
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the place
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: Sunset Bistro Updated
+                description:
+                  type: string
+                  example: Updated description for Mediterranean dishes.
+                address:
+                  type: string
+                  example: 456 Oceanview Blvd, Lagos, Nigeria
+                category:
+                  type: string
+                  enum: [Restaurant, Cafe, Park, Other]
+                  example: Restaurant
+                image:
+                  type: string
+                  example: https://res.cloudinary.com/.../image.jpg
+      responses:
+        '200':
+          description: Place updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Place'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (missing or invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden (user lacks admin/publisher role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Place not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Delete a place
+      description: Deletes a specific place by its ID. Requires authentication and admin/publisher role.
+      operationId: deletePlace
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the place
+      responses:
+        '200':
+          description: Place deleted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    nullable: true
+        '401':
+          description: Unauthorized (missing or invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Forbidden (user lacks admin/publisher role)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Place not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /places/{id}/like:
+    put:
+      summary: Like a place
+      description: Adds the authenticated user's ID to the place's likes array. Requires authentication.
+      operationId: likePlace
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the place
+      responses:
+        '200':
+          description: Place liked successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Place'
+        '400':
+          description: User already liked the place
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (missing or invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Place not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /places/{id}/unlike:
+    put:
+      summary: Unlike a place
+      description: Removes the authenticated user's ID from the place's likes array. Requires authentication.
+      operationId: unlikePlace
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the place
+      responses:
+        '200':
+          description: Place unliked successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    $ref: '#/components/schemas/Place'
+        '400':
+          description: User has not liked the place
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Unauthorized (missing or invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Place not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /places/location/{locationId}:
+    get:
+      summary: Get places by location
+      description: Retrieves a list of places associated with a specific location ID.
+      operationId: getPlacesByLocation
+      parameters:
+        - name: locationId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The ID of the location
+      responses:
+        '200':
+          description: List of places for the location
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Place'
+        '404':
+          description: Location not found or no places found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /places/{placeId}/reviews:
+    $ref: './reviewRoutes.yaml'
+components:
+  schemas:
+    Place:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: 688cb5fd7f398d496d5b05f2
+        name:
+          type: string
+          example: Sunset Bistro
+        description:
+          type: string
+          example: A cozy restaurant offering Mediterranean dishes.
+        address:
+          type: string
+          example: 123 Oceanview Blvd, Lagos, Nigeria
+        category:
+          type: string
+          enum: [Restaurant, Cafe, Park, Other]
+          example: Restaurant
+        image:
+          type: string
+          example: https://res.cloudinary.com/.../image.jpg
+        createdBy:
+          type: string
+          example: 688cb5fd7f398d496d5b05f2
+        likes:
+          type: array
+          items:
+            type: string
+          example: ["688cb5fd7f398d496d5b05f2"]
+        createdAt:
+          type: string
+          format: date-time
+          example: 2025-08-01T20:19:00Z
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2025-08-01T20:19:00Z
+      required:
+        - name
+        - description
+        - address
+        - category
+        - image
+        - createdBy
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Error message
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+
+
+const { email, code } = req.body;
+
+    if (!email || !code) {
+        return next(new ApiError('Please provide email and the 6-digit code.', 400));
+    }
+
+    const user = await User.findOne({ email }).select('+forgotPasswordCode +forgotPasswordCodeExpires');
+
+    if (!user) {
+        return next(new ApiError('Invalid email or code.', 400)); // Generic message
+    }
+
+    // 1. Hash the provided code for comparison
+    const hashedProvidedCode = crypto.createHash('sha256').update(code).digest('hex');
+    // If you're using hmacProcess:
+    // const hashedProvidedCode = hmacProcess(code, process.env.HMAC_VERIFICATION_CODE_SECRET);
+
+
+    // 2. Check if code exists and is valid
+    if (!user.forgotPasswordCode || hashedProvidedCode !== user.forgotPasswordCode) {
+        // Implement rate limiting here for failed attempts
+        return next(new ApiError('Invalid 6-digit code.', 400));
+    }
+
+    // 3. Check if the code has expired
+    if (user.passwordCodeExpires < Date.now()) {
+        user.forgotPasswordCode = undefined; // Clear expired code
+        user.passwordCodeExpires = undefined;
+        await user.save({ validateBeforeSave: false });
+        return next(new ApiError('The 6-digit code has expired. Please request a new one.', 400));
+    }
+
+    // 4. Code is valid: Clear the 6-digit code fields
+    user.forgotPasswordCode = undefined;
+    user.passwordCodeExpires = undefined;
+
+    // 5. Generate and save the proper password reset token (for actual password change)
+    const resetToken = user.passwordResetToken(); // This method is on the User model
+    await user.save({ validateBeforeSave: false });
+
+    // 6. Send the reset token back to the client (mobile app)
+    // The mobile app will then use this token in the next request to reset the password
+    res.status(200).json({
+        status: 'success',
+        message: '6-digit code verified successfully. Proceed to reset your password.',
+        resetToken: resetToken // Send the plain token here!
+    });      
